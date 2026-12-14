@@ -24,7 +24,7 @@ INDEX_PATH = os.path.join(BASE_DIR, "index.html")
 
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-app = FastAPI(title="PokéScan", version="3.0")
+app = FastAPI(title="PokéScan", version="3.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -66,7 +66,7 @@ def init_database():
 init_database()
 
 # =========================
-# MODELE
+# MODEL
 # =========================
 
 class CollectionCard(BaseModel):
@@ -77,16 +77,13 @@ class CollectionCard(BaseModel):
 
 
 # =========================
-# STRONA GŁÓWNA
+# STRONA
 # =========================
 
 @app.get("/")
 def home():
     if not os.path.exists(INDEX_PATH):
-        raise HTTPException(
-            status_code=500,
-            detail="Nie znaleziono pliku index.html"
-        )
+        raise HTTPException(500, "Brak index.html")
 
     return FileResponse(INDEX_PATH)
 
@@ -96,16 +93,16 @@ def status():
     return {
         "success": True,
         "app": "PokéScan",
-        "version": "3.0",
+        "version": "3.1",
         "status": "online"
     }
 
 
 # =========================
-# ZAPIS ZDJĘCIA
+# ZAPIS ZDJĘĆ
 # =========================
 
-def save_image(file: UploadFile):
+def save_image(file):
     extension = os.path.splitext(file.filename or "")[1].lower()
 
     if extension not in [".jpg", ".jpeg", ".png", ".webp"]:
@@ -114,8 +111,16 @@ def save_image(file: UploadFile):
     filename = str(uuid.uuid4()) + extension
     filepath = os.path.join(UPLOAD_DIR, filename)
 
-    with open(filepath, "wb") as image_file:
-        image_file.write(file.file.read())
+    content = file.file.read()
+
+    if not content:
+        raise HTTPException(400, "Puste zdjęcie")
+
+    if len(content) > 15 * 1024 * 1024:
+        raise HTTPException(413, "Zdjęcie jest za duże. Maksymalnie 15 MB.")
+
+    with open(filepath, "wb") as f:
+        f.write(content)
 
     return filename, filepath
 
@@ -126,33 +131,38 @@ def upload_image(file: UploadFile = File(...)):
 
     return {
         "success": True,
-        "image": "/uploads/" + filename,
-        "message": "Zdjęcie zapisane"
+        "image": "/uploads/" + filename
     }
 
 
 # =========================
-# ROZPOZNAWANIE KART
+# ODCZYT TEKSTU OCR
 # =========================
 
 def read_card_text(filepath):
     image = Image.open(filepath)
     image = ImageOps.exif_transpose(image)
-    image = image.convert("L")
+    image = image.convert("RGB")
 
+    # Ograniczenie rozmiaru zdjęcia
+    image.thumbnail((1800, 1800))
+
+    image = image.convert("L")
     image = ImageEnhance.Contrast(image).enhance(2)
-    image = image.resize(
-        (image.width * 2, image.height * 2)
-    )
 
     text = pytesseract.image_to_string(
         image,
         lang="eng",
-        config="--psm 6"
+        config="--psm 11",
+        timeout=10
     )
 
     return text
 
+
+# =========================
+# WYSZUKIWANIE KART
+# =========================
 
 def search_pokemon_card(name):
     try:
@@ -162,12 +172,12 @@ def search_pokemon_card(name):
                 "q": f'name:"{name}"',
                 "pageSize": 5
             },
-            timeout=15
+            timeout=5
         )
 
         response.raise_for_status()
-        data = response.json().get("data", [])
 
+        data = response.json().get("data", [])
         results = []
 
         for card in data:
@@ -188,17 +198,26 @@ def search_pokemon_card(name):
         return []
 
 
+# =========================
+# SKANOWANIE
+# =========================
+
 @app.post("/api/scan")
 def scan_card(file: UploadFile = File(...)):
     filename, filepath = save_image(file)
 
+    image_url = "/uploads/" + filename
+
     try:
         ocr_text = read_card_text(filepath)
-    except Exception:
+
+    except Exception as error:
+        print("OCR ERROR:", str(error))
+
         return {
             "success": False,
-            "message": "Nie udało się odczytać zdjęcia",
-            "image": "/uploads/" + filename,
+            "message": "Nie udało się odczytać zdjęcia. Spróbuj ponownie.",
+            "image": image_url,
             "cards": []
         }
 
@@ -209,18 +228,26 @@ def scan_card(file: UploadFile = File(...)):
 
     candidates = []
 
+    ignored = [
+        "pokemon",
+        "basic",
+        "stage",
+        "trainer",
+        "energy",
+        "weakness",
+        "resistance",
+        "retreat"
+    ]
+
     for line in lines:
-        if len(line) >= 3 and line.lower() not in [
-            "pokemon",
-            "basic",
-            "stage",
-            "trainer"
-        ]:
-            candidates.append(line)
+        if len(line) >= 3 and line.lower() not in ignored:
+            if line not in candidates:
+                candidates.append(line)
 
     cards = []
 
-    for candidate in candidates[:8]:
+    # Maksymalnie 3 próby wyszukiwania
+    for candidate in candidates[:3]:
         cards = search_pokemon_card(candidate)
 
         if cards:
@@ -230,14 +257,18 @@ def scan_card(file: UploadFile = File(...)):
         "success": True,
         "detected_name": cards[0]["name"] if cards else None,
         "ocr_text": ocr_text,
-        "image": "/uploads/" + filename,
+        "image": image_url,
         "cards": cards,
-        "message": "Znaleziono możliwe karty" if cards else "Nie rozpoznano karty"
+        "message": (
+            "Znaleziono możliwe karty"
+            if cards else
+            "Nie rozpoznano karty"
+        )
     }
 
 
 # =========================
-# WYSZUKIWANIE
+# RĘCZNE WYSZUKIWANIE
 # =========================
 
 @app.get("/api/search")
@@ -254,16 +285,13 @@ def search_cards(name: str):
 
 
 # =========================
-# KOLEKCJA
+# DODAWANIE DO KOLEKCJI
 # =========================
 
 @app.post("/api/collection")
 def add_to_collection(card: CollectionCard):
     if not card.name.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="Nazwa karty jest wymagana"
-        )
+        raise HTTPException(400, "Nazwa karty jest wymagana")
 
     with get_connection() as db:
         cursor = db.execute(
@@ -287,6 +315,10 @@ def add_to_collection(card: CollectionCard):
     }
 
 
+# =========================
+# POBIERANIE KOLEKCJI
+# =========================
+
 @app.get("/api/collection")
 def get_collection():
     with get_connection() as db:
@@ -309,6 +341,10 @@ def get_collection():
     }
 
 
+# =========================
+# USUWANIE KART
+# =========================
+
 @app.delete("/api/collection/{card_id}")
 def delete_card(card_id: int):
     with get_connection() as db:
@@ -318,10 +354,7 @@ def delete_card(card_id: int):
         )
 
         if cursor.rowcount == 0:
-            raise HTTPException(
-                status_code=404,
-                detail="Nie znaleziono karty"
-            )
+            raise HTTPException(404, "Nie znaleziono karty")
 
     return {
         "success": True,

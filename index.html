@@ -1,173 +1,550 @@
+
 <!DOCTYPE html>
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PokéScan</title>
+<meta name="theme-color" content="#090b10">
+<title>PokéScan 3.0</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090b10;color:#f5f5f7;font-family:Arial,sans-serif}
-header{padding:24px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222}
-.logo{font-size:25px;font-weight:800;letter-spacing:-1px}
+
+body{
+ margin:0;
+ background:#090b10;
+ color:#f5f5f7;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+}
+
+header{
+ padding:22px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ border-bottom:1px solid #222631;
+}
+
+.logo{
+ font-size:25px;
+ font-weight:900;
+ letter-spacing:-1px;
+}
+
 .logo span{color:#8b7cff}
-.status{font-size:12px;color:#72dba0}
-main{max-width:850px;margin:auto;padding:25px 18px}
-h1{font-size:32px;margin:12px 0}
-.sub{color:#888;font-size:14px}
-.scan{margin-top:25px;background:#151821;border:1px solid #292e3b;border-radius:22px;padding:24px;text-align:center}
-.camera{font-size:45px;margin-bottom:12px}
+
+.status{
+ color:#72dba0;
+ font-size:11px;
+ font-weight:700;
+}
+
+main{
+ max-width:850px;
+ margin:auto;
+ padding:25px 18px;
+}
+
+h1{
+ font-size:30px;
+ margin:10px 0;
+ letter-spacing:-1px;
+}
+
+.sub{
+ color:#858b99;
+ font-size:14px;
+ line-height:1.5;
+}
+
+.scan{
+ margin-top:25px;
+ padding:25px 20px;
+ text-align:center;
+ background:linear-gradient(145deg,#191d29,#11141c);
+ border:1px solid #292e3b;
+ border-radius:23px;
+}
+
+.camera{
+ font-size:48px;
+ margin-bottom:12px;
+}
+
 .scan h2{margin:8px 0}
-.scan p{color:#9298a8;font-size:14px}
-button{border:0;border-radius:13px;padding:15px 20px;font-weight:700;font-size:15px;cursor:pointer}
-.primary{background:#8170ff;color:white;width:100%;margin-top:15px}
-.secondary{background:#252a36;color:white}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-.stat{background:#151821;border:1px solid #292e3b;border-radius:17px;padding:18px}
+
+.scan p{
+ color:#9298a8;
+ font-size:14px;
+ line-height:1.5;
+}
+
+button{
+ border:0;
+ border-radius:13px;
+ padding:14px 18px;
+ font-size:14px;
+ font-weight:800;
+ cursor:pointer;
+}
+
+.primary{
+ background:#8170ff;
+ color:white;
+ width:100%;
+ margin-top:15px;
+}
+
+.primary:active{opacity:.7}
+
+.secondary{
+ background:#282d3a;
+ color:white;
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin-top:18px;
+}
+
+.stat{
+ background:#151821;
+ border:1px solid #292e3b;
+ border-radius:17px;
+ padding:18px;
+ min-width:0;
+}
+
 .stat small{color:#9298a8}
-.stat h2{margin:10px 0 0;font-size:25px}
-.section{margin-top:32px;display:flex;justify-content:space-between;align-items:center}
+
+.stat h2{
+ margin:10px 0 0;
+ font-size:25px;
+ overflow-wrap:anywhere;
+}
+
+.section{
+ margin-top:32px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+}
+
 .section h2{font-size:20px}
+
 #result{margin-top:20px}
-.card{background:#151821;padding:15px;border-radius:16px;margin-top:12px;display:flex;gap:14px;align-items:center}
-.card img{width:85px;border-radius:8px}
-.card p{color:#999;font-size:13px}
+
+.message{
+ padding:14px;
+ background:#202536;
+ border-radius:13px;
+ color:#c7c9d4;
+ font-size:14px;
+}
+
+.card{
+ background:#151821;
+ border:1px solid #292e3b;
+ padding:13px;
+ border-radius:16px;
+ margin-top:12px;
+ display:flex;
+ gap:14px;
+ align-items:center;
+}
+
+.card img{
+ width:85px;
+ border-radius:8px;
+ object-fit:contain;
+}
+
+.card-info{
+ min-width:0;
+ flex:1;
+}
+
+.card b{font-size:15px}
+
+.card p{
+ color:#999;
+ font-size:13px;
+ margin:7px 0;
+}
+
+.card button{margin-top:5px}
+
 #collection{margin-top:15px}
-.empty{color:#858b99;text-align:center;padding:25px;background:#151821;border-radius:16px}
-input[type=file]{display:none}
-footer{text-align:center;color:#555;font-size:12px;padding:35px}
+
+.empty{
+ color:#858b99;
+ text-align:center;
+ padding:25px;
+ background:#151821;
+ border-radius:16px;
+}
+
+footer{
+ text-align:center;
+ color:#555;
+ font-size:11px;
+ padding:35px;
+}
+
+#photo{display:none}
+
+button:disabled{
+ opacity:.5;
+ cursor:wait;
+}
+
+@media(max-width:450px){
+ h1{font-size:27px}
+ .stat h2{font-size:22px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<div class="logo">Poké<span>Scan</span></div>
-<div class="status">● SYSTEM ONLINE</div>
+ <div class="logo">Poké<span>Scan</span></div>
+ <div class="status">● SYSTEM ONLINE</div>
 </header>
+
 <main>
+
 <h1>Twoja kolekcja Pokémon</h1>
-<p class="sub">Skanuj karty i kontroluj wartość swojej kolekcji</p>
+<p class="sub">Skanuj karty, dodawaj je do kolekcji i kontroluj ich wartość</p>
 
 <div class="scan">
-<div class="camera">📸</div>
-<h2>Zeskanuj kartę</h2>
-<p>Zrób zdjęcie karty Pokémon i pozwól aplikacji ją rozpoznać</p>
-<label for="photo"><button class="primary">＋ Wybierz zdjęcie</button></label>
-<input id="photo" type="file" accept="image/*" capture="environment">
-<div id="result"></div>
+
+ <div class="camera">📸</div>
+
+ <h2>Zeskanuj kartę</h2>
+
+ <p>Zrób zdjęcie karty Pokémon lub wybierz je z galerii</p>
+
+ <button
+  class="primary"
+  type="button"
+  id="choosePhoto"
+ >
+  ＋ Wybierz zdjęcie
+ </button>
+
+ <input
+  id="photo"
+  type="file"
+  accept="image/*"
+ >
+
+ <div id="result"></div>
+
 </div>
 
 <div class="stats">
-<div class="stat"><small>Liczba kart</small><h2 id="count">0</h2></div>
-<div class="stat"><small>Wartość kolekcji</small><h2 id="value">0 zł</h2></div>
+
+ <div class="stat">
+  <small>Liczba kart</small>
+  <h2 id="count">0</h2>
+ </div>
+
+ <div class="stat">
+  <small>Wartość kolekcji</small>
+  <h2 id="value">0 zł</h2>
+ </div>
+
 </div>
 
 <div class="section">
-<h2>Twoja kolekcja</h2>
-<button class="secondary" onclick="loadCollection()">Odśwież</button>
+ <h2>Twoja kolekcja</h2>
+ <button class="secondary" id="refresh">Odśwież</button>
 </div>
-<div id="collection"><div class="empty">Ładowanie kolekcji...</div></div>
+
+<div id="collection">
+ <div class="empty">Ładowanie kolekcji...</div>
+</div>
+
 </main>
-<footer>POKÉSCAN 3.0 • MADE FOR COLLECTORS</footer>
+
+<footer>
+ POKÉSCAN 3.0 • MADE FOR COLLECTORS
+</footer>
 
 <script>
 const API = "";
 
+const photo = document.getElementById("photo");
+const choosePhoto = document.getElementById("choosePhoto");
+const result = document.getElementById("result");
+
+choosePhoto.addEventListener("click", function(){
+ photo.click();
+});
+
+photo.addEventListener("change", function(){
+ const file = photo.files && photo.files[0];
+
+ if(file){
+  scanCard(file);
+ }
+});
+
+document.getElementById("refresh").addEventListener("click",loadCollection);
+
+
+// SKANOWANIE
+
 async function scanCard(file){
- const result=document.getElementById("result");
- result.innerHTML="<p>Skanowanie karty...</p>";
- const form=new FormData();
+
+ if(!file.type.startsWith("image/")){
+  result.innerHTML='<div class="message">Wybierz zdjęcie karty.</div>';
+  return;
+ }
+
+ result.innerHTML='<div class="message">Skanowanie zdjęcia...</div>';
+
+ const form = new FormData();
  form.append("file",file);
+
  try{
-  const response=await fetch(API+"/api/scan",{method:"POST",body:form});
-  const data=await response.json();
-  if(!data.success) throw new Error(data.detail||"Błąd skanowania");
-  if(!data.cards.length){
-   result.innerHTML="<p>Nie rozpoznano karty. Spróbuj zrobić wyraźniejsze zdjęcie.</p>";
+
+  const response = await fetch(API+"/api/scan",{
+   method:"POST",
+   body:form
+  });
+
+  if(!response.ok){
+   throw new Error("Serwer zwrócił błąd "+response.status);
+  }
+
+  const data = await response.json();
+
+  if(!data.success){
+   throw new Error(data.message || "Nie udało się zeskanować zdjęcia");
+  }
+
+  if(!data.cards || data.cards.length===0){
+   result.innerHTML=
+   '<div class="message">Nie rozpoznano karty. Spróbuj zrobić wyraźniejsze zdjęcie, na którym widać nazwę.</div>';
    return;
   }
-  result.innerHTML="<h3>Wybierz rozpoznaną kartę</h3>";
+
+  result.innerHTML="<h3>Możliwe rozpoznane karty</h3>";
+
   data.cards.forEach(card=>{
+
    const el=document.createElement("div");
    el.className="card";
+
    const img=document.createElement("img");
-   img.src=card.image;
+   img.src=card.image || "";
    img.alt=card.name;
+
    const info=document.createElement("div");
+   info.className="card-info";
+
    const name=document.createElement("b");
    name.textContent=card.name;
+
    const set=document.createElement("p");
-   set.textContent=card.set_name;
+   set.textContent=card.set_name || "Nieznany zestaw";
+
    const price=document.createElement("p");
-   price.textContent=card.price==null?"Brak ceny":card.price+"";
+   price.textContent=card.price==null
+    ? "Cena niedostępna"
+    : card.price;
+
    const add=document.createElement("button");
    add.className="secondary";
    add.textContent="Dodaj do kolekcji";
-   add.onclick=()=>addCard(card);
+
+   add.addEventListener("click",async()=>{
+    add.disabled=true;
+    add.textContent="Dodawanie...";
+    await addCard(card);
+   });
+
    info.append(name,set,price,add);
    el.append(img,info);
    result.append(el);
+
   });
- }catch(e){result.innerHTML="<p>Błąd: "+e.message+"</p>"}
+
+ }catch(error){
+
+  result.innerHTML=
+   '<div class="message">Błąd skanowania: '+escapeHTML(error.message)+'</div>';
+
+ }
+
+ photo.value="";
 }
+
+
+// DODAWANIE KARTY
 
 async function addCard(card){
- const response=await fetch(API+"/api/collection",{
-  method:"POST",
-  headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({
-   name:card.name,
-   set_name:card.set_name,
-   image:card.image,
-   price:card.price||0
-  })
- });
- if(response.ok){
-  document.getElementById("result").innerHTML="<p>Karta dodana do kolekcji!</p>";
+
+ try{
+
+  const response=await fetch(API+"/api/collection",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    name:card.name,
+    set_name:card.set_name || "",
+    image:card.image || "",
+    price:card.price || 0
+   })
+  });
+
+  if(!response.ok){
+   throw new Error("Nie udało się dodać karty");
+  }
+
+  result.innerHTML='<div class="message">Karta dodana do kolekcji!</div>';
+
   loadCollection();
+
+ }catch(error){
+
+  result.innerHTML=
+   '<div class="message">'+escapeHTML(error.message)+'</div>';
+
  }
+
 }
 
+
+// POBIERANIE KOLEKCJI
+
 async function loadCollection(){
+
+ const list=document.getElementById("collection");
+
  try{
+
   const response=await fetch(API+"/api/collection");
+
+  if(!response.ok){
+   throw new Error("Błąd pobierania kolekcji");
+  }
+
   const data=await response.json();
-  document.getElementById("count").textContent=data.count;
-  document.getElementById("value").textContent=data.total_value+" zł";
-  const list=document.getElementById("collection");
+
+  document.getElementById("count").textContent=data.count || 0;
+
+  document.getElementById("value").textContent=
+   (data.total_value || 0)+" zł";
+
   list.innerHTML="";
-  if(!data.cards.length){
-   list.innerHTML='<div class="empty">Twoja kolekcja jest jeszcze pusta</div>';
+
+  if(!data.cards || data.cards.length===0){
+
+   list.innerHTML=
+    '<div class="empty">Twoja kolekcja jest jeszcze pusta</div>';
+
    return;
   }
+
   data.cards.forEach(card=>{
+
    const el=document.createElement("div");
    el.className="card";
+
+   if(card.image){
+
+    const img=document.createElement("img");
+    img.src=card.image;
+    img.alt=card.name;
+    el.append(img);
+
+   }
+
    const info=document.createElement("div");
+   info.className="card-info";
+
    const name=document.createElement("b");
    name.textContent=card.name;
+
    const set=document.createElement("p");
-   set.textContent=card.set_name;
+   set.textContent=card.set_name || "Nieznany zestaw";
+
    const price=document.createElement("p");
-   price.textContent=card.price+" zł";
+   price.textContent=(card.price || 0)+" zł";
+
    const del=document.createElement("button");
    del.className="secondary";
    del.textContent="Usuń";
-   del.onclick=async()=>{
-    await fetch(API+"/api/collection/"+card.id,{method:"DELETE"});
-    loadCollection();
-   };
+
+   del.addEventListener("click",async()=>{
+
+    if(!confirm("Usunąć tę kartę z kolekcji?")) return;
+
+    try{
+
+     const response=await fetch(
+      API+"/api/collection/"+card.id,
+      {method:"DELETE"}
+     );
+
+     if(!response.ok) throw new Error();
+
+     loadCollection();
+
+    }catch(error){
+
+     alert("Nie udało się usunąć karty.");
+
+    }
+
+   });
+
    info.append(name,set,price,del);
    el.append(info);
    list.append(el);
+
   });
- }catch(e){
-  document.getElementById("collection").textContent="Nie udało się pobrać kolekcji";
+
+ }catch(error){
+
+  list.innerHTML=
+   '<div class="empty">Nie udało się pobrać kolekcji</div>';
+
  }
+
 }
 
-document.getElementById("photo").addEventListener("change",e=>{
- if(e.target.files[0])scanCard(e.target.files[0]);
-});
+
+// BEZPIECZNE WYŚWIETLANIE TEKSTU
+
+function escapeHTML(value){
+
+ return String(value).replace(/[&<>"']/g,function(char){
+
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#039;"
+  }[char];
+
+ });
+
+}
+
+
+// START
+
 loadCollection();
+
 </script>
+
 </body>
 </html>
